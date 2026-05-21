@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block title %}Home — FanPulse AI{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="fp-hero py-5">
+    <div class="container text-center">
+        <div class="mb-3">
+            <span class="badge bg-warning text-dark fs-6 px-3 py-2 rounded-pill">
+                ⚡ AI-Powered Cricket Analytics
+            </span>
+        </div>
+        <h1 class="display-4 fw-bold mb-3">
+            Cricket Data Ko<br>
+            <span class="text-warning">Fan-Friendly Insights</span> Me Badlo
+        </h1>
+        <p class="lead text-muted mb-4">
+            Win probability, momentum meter, AI narrator, player smart cards — <br>
+            sab kuch Hinglish me, real-time!
+        </p>
+        {% if live_match %}
+        <a href="/match/{{ live_match.id }}/live/" class="btn btn-warning btn-lg fw-bold px-5 me-2">
+            <span class="live-dot me-2"></span> Watch Live: {{ live_match.team1.short_name }} vs {{ live_match.team2.short_name }}
+        </a>
+        {% else %}
+        <a href="/match/live/" class="btn btn-warning btn-lg fw-bold px-5 me-2">
+            <i class="fa fa-satellite-dish me-2"></i>Live Dashboard
+        </a>
+        {% endif %}
+        <a href="/fantasy/" class="btn btn-outline-warning btn-lg px-5">
+            <i class="fa fa-star me-2"></i>Fantasy Assistant
+        </a>
+    </div>
+</section>
+
+<!-- Features Grid -->
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center fw-bold mb-5">
+            Kya Milega <span class="text-warning">FanPulse AI</span> Me?
+        </h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="fp-feature-card h-100">
+                    <div class="fp-feature-icon text-warning mb-3">🎯</div>
+                    <h5 class="fw-bold">Win Probability</h5>
+                    <p class="text-muted">ML-powered real-time win % calculation. Har over ke baad update hota hai!</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="fp-feature-card h-100">
+                    <div class="fp-feature-icon text-info mb-3">⚡</div>
+                    <h5 class="fw-bold">Momentum Meter</h5>
+                    <p class="text-muted">Last 3 overs ka momentum visually dekhein. Kaun dominant hai?</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="fp-feature-card h-100">
+                    <div class="fp-feature-icon text-success mb-3">🤖</div>
+                    <h5 class="fw-bold">AI Match Narrator</h5>
+                    <p class="text-muted">Hinglish me exciting commentary — AI generate karta hai har over!</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="fp-feature-card h-100">
+                    <div class="fp-feature-icon text-danger mb-3">🔥</div>
+                    <h5 class="fw-bold">Pressure Index</h5>
+                    <p class="text-muted">Batting aur bowling pressure score 0-100. Kaun zyada pressure me hai?</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="fp-feature-card h-100">
+                    <div class="fp-feature-icon text-warning mb-3">🃏</div>
+                    <h5 class="fw-bold">Player Smart Cards</h5>
+                    <p class="text-muted">Ek click me pura player profile, form, impact score — sab ready!</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="fp-feature-card h-100">
+                    <div class="fp-feature-icon text-purple mb-3">⚔️</div>
+                    <h5 class="fw-bold">Key Battles</h5>
+                    <p class="text-muted">Batsman vs Bowler matchup analysis with AI prediction!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Live / Upcoming Matches -->
+<section class="py-5 bg-dark-subtle">
+    <div class="container">
+        <div class="row g-4">
+            {% if live_match %}
+            <div class="col-12">
+                <h3 class="fw-bold mb-3"><span class="live-dot me-2"></span>Live Right Now</h3>
+                <div class="fp-match-card fp-match-live">
+                    <div class="row align-items-center">
+                        <div class="col text-center">
+                            <h3 class="fw-bold" style="color: {{ live_match.team1.primary_color }}">{{ live_match.team1.short_name }}</h3>
+                        </div>
+                        <div class="col-auto text-center">
+                            <div class="badge bg-danger mb-2">LIVE</div>
+                            <div class="text-muted small">{{ live_match.venue }}</div>
+                        </div>
+                        <div class="col text-center">
+                            <h3 class="fw-bold" style="color: {{ live_match.team2.primary_color }}">{{ live_match.team2.short_name }}</h3>
+                        </div>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="/match/{{ live_match.id }}/live/" class="btn btn-warning fw-bold px-4">
+                            <i class="fa fa-chart-line me-2"></i>Open Live Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="col-md-6">
+                <h3 class="fw-bold mb-3"><i class="fa fa-calendar me-2 text-info"></i>Upcoming Matches</h3>
+                {% for match in upcoming_matches %}
+                <div class="fp-match-card mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ match.team1.short_name }} vs {{ match.team2.short_name }}</strong>
+                            <div class="text-muted small">{{ match.match_date|date:"D, d M — g:i A" }}</div>
+                            <div class="text-muted small"><i class="fa fa-location-dot me-1"></i>{{ match.venue }}</div>
+                        </div>
+                        <span class="badge bg-secondary">Match #{{ match.match_number }}</span>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-muted">Koi upcoming match nahi hai.</p>
+                {% endfor %}
+            </div>
+
+            <div class="col-md-6">
+                <h3 class="fw-bold mb-3"><i class="fa fa-check-circle me-2 text-success"></i>Recent Results</h3>
+                {% for match in completed_matches %}
+                <div class="fp-match-card mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ match.team1.short_name }} vs {{ match.team2.short_name }}</strong>
+                            <div class="text-success small">{{ match.result }}</div>
+                        </div>
+                        <a href="/match/{{ match.id }}/summary/" class="btn btn-sm btn-outline-secondary">
+                            Summary
+                        </a>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-muted">Koi completed match nahi hai.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% block title %}Match Summary — {{ match.team1.short_name }} vs {{ match.team2.short_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-5" id="summary-container" data-match="{{ match.id }}">
+    <div class="text-center mb-4">
+        <span class="badge bg-success fs-6 px-3 py-2 mb-2">Match Completed</span>
+        <h2 class="fw-bold">{{ match.team1.short_name }} vs {{ match.team2.short_name }}</h2>
+        <p class="text-muted">{{ match.venue }} | Match #{{ match.match_number }}</p>
+        {% if match.result %}
+        <div class="alert alert-success d-inline-block px-4">
+            <strong><i class="fa fa-trophy me-2"></i>{{ match.result }}</strong>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- AI Summary loaded via JS -->
+    <div id="ai-summary-section" class="row g-4 mb-4">
+        <div class="col-12 text-center">
+            <div class="spinner-border text-warning" role="status">
+                <span class="visually-hidden">Loading summary...</span>
+            </div>
+            <p class="text-muted mt-2">AI match summary generate ho raha hai...</p>
+        </div>
+    </div>
+
+    <!-- Top Performers placeholder -->
+    <div id="top-performers-section"></div>
+
+    <!-- Social Share -->
+    <div class="text-center mt-4">
+        <button class="btn btn-outline-warning me-2" onclick="shareSummary('twitter')">
+            <i class="fab fa-twitter me-2"></i>Share on Twitter
+        </button>
+        <button class="btn btn-outline-success me-2" onclick="shareSummary('whatsapp')">
+            <i class="fab fa-whatsapp me-2"></i>Share on WhatsApp
+        </button>
+        <a href="/match/live/" class="btn btn-warning">
+            <i class="fa fa-satellite-dish me-2"></i>Watch Next Match
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const MATCH_ID = {{ match.id }};
+
+async function loadSummary() {
+    try {
+        const res = await fetch(`/api/match/final-summary/?match=${MATCH_ID}`);
+        const data = await res.json();
+        const s = data.summary;
+
+        document.getElementById('ai-summary-section').innerHTML = `
+            <div class="col-12">
+                <div class="fp-card text-center mb-4" style="background: linear-gradient(135deg, #1a1a3e, #2d1a4e); border: 1px solid #5a3a8e;">
+                    <h3 class="text-warning fw-bold mb-3">${s.headline}</h3>
+                    <p class="lead">${s.match_story}</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="fp-card text-center h-100">
+                    <div class="text-warning mb-2" style="font-size:2rem;">🏆</div>
+                    <h6 class="text-warning fw-bold">PLAYER OF THE MATCH</h6>
+                    <h5 class="fw-bold">${s.player_of_match.name}</h5>
+                    <p class="text-muted small">${s.player_of_match.reason}</p>
+                    <div class="badge bg-warning text-dark fs-6">Impact: ${s.player_of_match.impact_score}/100</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="fp-card h-100">
+                    <h6 class="text-info fw-bold mb-3"><i class="fa fa-bolt me-2"></i>KEY MOMENTS</h6>
+                    ${(s.turning_points || []).map(tp => `<div class="d-flex align-items-start gap-2 mb-2"><i class="fa fa-circle-dot text-warning mt-1"></i><small>${tp}</small></div>`).join('')}
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="fp-card h-100">
+                    <h6 class="text-success fw-bold mb-3"><i class="fa fa-chart-bar me-2"></i>KEY STAT</h6>
+                    <p class="mb-0">${s.key_stat}</p>
+                </div>
+            </div>
+        `;
+
+        if (data.top_performers && data.top_performers.length) {
+            document.getElementById('top-performers-section').innerHTML = `
+                <h4 class="fw-bold mb-3"><i class="fa fa-medal me-2 text-warning"></i>Top Performers</h4>
+                <div class="row g-3">
+                    ${data.top_performers.map(p => `
+                    <div class="col-md-4">
+                        <div class="fp-card d-flex align-items-center gap-3">
+                            <div style="width:48px; height:48px; background:#2d2d4e; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.5rem;">🏏</div>
+                            <div>
+                                <div class="fw-bold">${p.name}</div>
+                                <div class="text-muted small">${p.team} | ${p.role}</div>
+                                <div class="text-warning small">${p.batting !== '-' ? p.batting : p.bowling}</div>
+                            </div>
+                            <div class="ms-auto">
+                                <div class="badge bg-success">${p.impact_score}</div>
+                            </div>
+                        </div>
+                    </div>`).join('')}
+                </div>
+            `;
+        }
+    } catch(e) {
+        document.getElementById('ai-summary-section').innerHTML =
+            '<div class="col-12 text-center text-muted">Summary load nahi ho paya. Refresh karo!</div>';
+    }
+}
+
+function shareSummary(platform) {
+    const text = `${document.title} | FanPulse AI #IPL2025 #Cricket`;
+    if (platform === 'twitter') {
+        window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`);
+    } else {
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`);
+    }
+}
+
+loadSummary();
+</script>
+{% endblock %}

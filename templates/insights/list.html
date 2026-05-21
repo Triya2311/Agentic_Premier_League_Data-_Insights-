@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}AI Insights — FanPulse AI{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h2 class="fw-bold mb-4"><i class="fa fa-brain me-2 text-warning"></i>AI Match Insights</h2>
+
+    {% if match %}
+    <div class="alert alert-dark border-secondary mb-4">
+        <strong>Match:</strong> {{ match.team1.short_name }} vs {{ match.team2.short_name }} |
+        <strong>Status:</strong> <span class="badge {% if match.status == 'live' %}bg-danger{% else %}bg-secondary{% endif %}">{{ match.status|upper }}</span>
+    </div>
+    {% endif %}
+
+    <div class="row g-3">
+        {% for insight in insights %}
+        <div class="col-12">
+            <div class="fp-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="badge {% if insight.insight_type == 'narrator' %}bg-purple{% elif insight.insight_type == 'key_battle' %}bg-danger{% else %}bg-secondary{% endif %}">
+                        {{ insight.get_insight_type_display }}
+                    </span>
+                    <div class="text-right">
+                        {% if insight.over_number %}<span class="text-muted small me-2">Over {{ insight.over_number }}</span>{% endif %}
+                        <span class="text-muted small">{{ insight.generated_at|timesince }} ago</span>
+                    </div>
+                </div>
+                <p class="mb-0">{{ insight.content }}</p>
+                {% if insight.content_expert %}
+                <details class="mt-2">
+                    <summary class="text-warning small" style="cursor:pointer">Expert Analysis →</summary>
+                    <p class="text-muted small mt-2 mb-0">{{ insight.content_expert }}</p>
+                </details>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center text-muted py-5">
+            <i class="fa fa-brain fa-3x mb-3"></i>
+            <p>Abhi koi insights nahi hain. Live match ke dauran generate honge!</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

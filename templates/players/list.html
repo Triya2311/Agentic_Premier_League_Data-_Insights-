@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% block title %}Players — FanPulse AI{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row align-items-center mb-4">
+        <div class="col">
+            <h2 class="fw-bold"><i class="fa fa-user-group me-2 text-warning"></i>Players</h2>
+        </div>
+        <div class="col-md-4">
+            <div class="input-group">
+                <span class="input-group-text bg-dark border-secondary"><i class="fa fa-search text-muted"></i></span>
+                <input type="text" class="form-control bg-dark border-secondary text-light" id="player-search" placeholder="Search player... (e.g. Virat)">
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Buttons -->
+    <div class="mb-4 d-flex gap-2 flex-wrap">
+        <button class="btn btn-sm btn-warning active" onclick="filterRole('all', this)">All</button>
+        <button class="btn btn-sm btn-outline-warning" onclick="filterRole('BAT', this)">Batsmen</button>
+        <button class="btn btn-sm btn-outline-warning" onclick="filterRole('BOWL', this)">Bowlers</button>
+        <button class="btn btn-sm btn-outline-warning" onclick="filterRole('AR', this)">All Rounders</button>
+        <button class="btn btn-sm btn-outline-warning" onclick="filterRole('WK', this)">Wicket Keepers</button>
+    </div>
+
+    <div class="row g-3" id="players-grid">
+        {% for player in players %}
+        <div class="col-md-3 col-sm-6 player-card-col" data-role="{{ player.role }}" data-name="{{ player.name|lower }}">
+            <div class="fp-card h-100 text-center player-card" onclick="openSmartCard({{ player.id }})" style="cursor:pointer; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform='translateY(0)'">
+                <div style="width:80px; height:80px; background: {{ player.team.primary_color }}20; border: 2px solid {{ player.team.primary_color }}; border-radius:50%; display:flex; align-items:center; justify-content:center; margin: 0 auto 1rem; font-size:2rem;">
+                    {% if player.role == 'BOWL' %}🎳{% elif player.role == 'WK' %}🧤{% else %}🏏{% endif %}
+                </div>
+                <div class="fw-bold">{{ player.name }}</div>
+                <div class="badge text-dark mb-2" style="background:{{ player.team.primary_color }}">{{ player.team.short_name }}</div>
+                <div class="text-muted small mb-2">{{ player.get_role_display }}</div>
+                {% if player.form %}
+                <div class="badge {% if player.form.form_rating == 'hot' %}bg-success{% elif player.form.form_rating == 'cold' %}bg-danger{% else %}bg-secondary{% endif %}">
+                    {% if player.form.form_rating == 'hot' %}🔥 In Form{% elif player.form.form_rating == 'cold' %}❄️ Out of Form{% else %}😐 Average{% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center text-muted py-5">
+            <i class="fa fa-user-slash fa-3x mb-3"></i>
+            <p>Koi players nahi mile. Admin panel me players add karo!</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Smart Card Modal -->
+<div class="modal fade" id="smartCardModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title text-warning"><i class="fa fa-id-card me-2"></i>Player Smart Card</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="smart-card-body">
+                <div class="text-center py-4"><div class="spinner-border text-warning"></div></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterRole(role, btn) {
+    document.querySelectorAll('[onclick^="filterRole"]').forEach(b => {
+        b.classList.remove('btn-warning');
+        b.classList.add('btn-outline-warning');
+    });
+    btn.classList.remove('btn-outline-warning');
+    btn.classList.add('btn-warning');
+
+    document.querySelectorAll('.player-card-col').forEach(col => {
+        col.style.display = (role === 'all' || col.dataset.role === role) ? '' : 'none';
+    });
+}
+
+document.getElementById('player-search').addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('.player-card-col').forEach(col => {
+        col.style.display = col.dataset.name.includes(q) ? '' : 'none';
+    });
+});
+
+async function openSmartCard(playerId) {
+    const modal = new bootstrap.Modal(document.getElementById('smartCardModal'));
+    document.getElementById('smart-card-body').innerHTML = '<div class="text-center py-4"><div class="spinner-border text-warning"></div></div>';
+    modal.show();
+
+    try {
+        const res = await fetch(`/api/player/${playerId}/smart-card/?mode=expert`);
+        const data = await res.json();
+        renderSmartCard(data);
+    } catch(e) {
+        document.getElementById('smart-card-body').innerHTML = '<p class="text-center text-danger">Load nahi ho paya!</p>';
+    }
+}
+
+function renderSmartCard(data) {
+    const form = data.form || {};
+    const career = data.career || {};
+    const current = data.current_match;
+
+    document.getElementById('smart-card-body').innerHTML = `
+        <div class="row g-3">
+            <div class="col-md-4 text-center">
+                <div style="width:100px; height:100px; background:#2d2d4e; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:3rem; margin:0 auto 1rem;">🏏</div>
+                <h4 class="fw-bold">${data.name}</h4>
+                <div class="badge bg-warning text-dark mb-2">${data.team_name}</div>
+                <div class="text-muted">${data.role_display}</div>
+                ${data.impact_score ? `<div class="mt-2"><div class="text-muted small">Impact Score</div><div class="display-6 fw-bold text-success">${data.impact_score}</div></div>` : ''}
+                ${data.simple_verdict ? `<div class="alert alert-warning mt-2 p-2 small">${data.simple_verdict}</div>` : ''}
+            </div>
+            <div class="col-md-8">
+                ${current ? `
+                <h6 class="text-warning fw-bold mb-3">Current Match</h6>
+                <div class="row g-2 mb-3 text-center">
+                    <div class="col-3"><div class="text-muted small">Runs</div><div class="fw-bold fs-4 text-warning">${current.runs_scored}${current.is_not_out?'*':''}</div></div>
+                    <div class="col-3"><div class="text-muted small">Balls</div><div class="fw-bold fs-4">${current.balls_faced}</div></div>
+                    <div class="col-3"><div class="text-muted small">SR</div><div class="fw-bold fs-4">${current.strike_rate?.toFixed(1)}</div></div>
+                    <div class="col-3"><div class="text-muted small">4s/6s</div><div class="fw-bold fs-4">${current.fours}/${current.sixes}</div></div>
+                </div>` : ''}
+                ${career.ipl_matches ? `
+                <h6 class="text-info fw-bold mb-3">IPL Career</h6>
+                <div class="row g-2 text-center">
+                    <div class="col-3"><div class="text-muted small">Matches</div><div class="fw-bold">${career.ipl_matches}</div></div>
+                    <div class="col-3"><div class="text-muted small">Runs</div><div class="fw-bold">${career.ipl_runs}</div></div>
+                    <div class="col-3"><div class="text-muted small">Avg</div><div class="fw-bold">${career.ipl_average?.toFixed(1)}</div></div>
+                    <div class="col-3"><div class="text-muted small">SR</div><div class="fw-bold">${career.ipl_strike_rate?.toFixed(1)}</div></div>
+                </div>` : ''}
+                ${form.last_5_scores?.length ? `
+                <h6 class="text-warning fw-bold mt-3 mb-2">Last 5 Scores</h6>
+                <div class="d-flex gap-2">
+                    ${form.last_5_scores.map(s => `<div style="background:#2d2d4e; border-radius:6px; padding:4px 10px; font-weight:bold; color:${s>50?'#00aa44':s>25?'#ffaa00':'#cc4444'}">${s}</div>`).join('')}
+                </div>` : ''}
+            </div>
+        </div>
+    `;
+}
+</script>
+{% endblock %}

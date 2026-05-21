@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% block title %}Fantasy Assistant — FanPulse AI{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row align-items-center mb-4">
+        <div class="col">
+            <h2 class="fw-bold"><i class="fa fa-trophy me-2 text-warning"></i>Fantasy Assistant</h2>
+            <p class="text-muted">AI-powered team suggestions based on form, matchup, and conditions</p>
+        </div>
+        {% if matches %}
+        <div class="col-md-4">
+            <select class="form-select bg-dark border-secondary text-light" onchange="loadFantasy(this.value)">
+                {% for m in matches %}
+                <option value="{{ m.id }}" {% if match and m.id == match.id %}selected{% endif %}>
+                    {{ m.team1.short_name }} vs {{ m.team2.short_name }} — {{ m.match_date|date:"d M" }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if match %}
+    <div id="fantasy-content">
+        <div class="text-center py-5">
+            <div class="spinner-border text-warning" role="status"></div>
+            <p class="text-muted mt-3">AI team analysis ho rahi hai...</p>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+        <i class="fa fa-calendar fa-3x mb-3"></i>
+        <p>Koi upcoming match nahi hai. Admin panel me matches add karo.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+{% if match %}
+loadFantasy({{ match.id }});
+{% endif %}
+
+async function loadFantasy(matchId) {
+    document.getElementById('fantasy-content').innerHTML = `
+        <div class="text-center py-5">
+            <div class="spinner-border text-warning"></div>
+            <p class="text-muted mt-3">AI analysis ho rahi hai...</p>
+        </div>`;
+
+    try {
+        const res = await fetch(`/api/fantasy/suggestions/?match=${matchId}`);
+        const data = await res.json();
+        renderFantasy(data);
+    } catch(e) {
+        document.getElementById('fantasy-content').innerHTML = '<p class="text-danger text-center">Load nahi ho paya!</p>';
+    }
+}
+
+function renderFantasy(data) {
+    const xi = data.playing_xi || [];
+    const cap = data.captain;
+    const vc = data.vice_captain;
+    const diffs = data.differentials || [];
+
+    const roleColors = { 'Batsman': '#FFD700', 'Bowler': '#00BFFF', 'All Rounder': '#00FF88', 'Wicket Keeper': '#FF69B4' };
+
+    document.getElementById('fantasy-content').innerHTML = `
+        <div class="row g-4">
+            <!-- Captain + VC -->
+            <div class="col-md-6">
+                <div class="fp-card" style="background: linear-gradient(135deg, #1a2a1a, #0a3a0a);">
+                    <h5 class="text-success fw-bold mb-3"><i class="fa fa-crown me-2"></i>Captain Pick</h5>
+                    ${cap ? `
+                    <div class="d-flex align-items-center gap-3">
+                        <div style="width:60px; height:60px; background:#2d4e2d; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.8rem; border:2px solid gold;">🏏</div>
+                        <div>
+                            <div class="fw-bold fs-5">${cap.name} <span class="badge bg-warning text-dark ms-1">2X</span></div>
+                            <div class="text-muted small">${cap.team} | ${cap.role}</div>
+                            <div class="text-success"><i class="fa fa-chart-line me-1"></i>${cap.expected_points} expected pts</div>
+                            <div class="text-muted small mt-1">${cap.reason}</div>
+                        </div>
+                    </div>` : '<p class="text-muted">No captain data</p>'}
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="fp-card" style="background: linear-gradient(135deg, #1a1a2a, #0a0a3a);">
+                    <h5 class="text-info fw-bold mb-3"><i class="fa fa-crown me-2 text-secondary"></i>Vice-Captain</h5>
+                    ${vc ? `
+                    <div class="d-flex align-items-center gap-3">
+                        <div style="width:60px; height:60px; background:#2d2d4e; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.8rem; border:2px solid silver;">🏏</div>
+                        <div>
+                            <div class="fw-bold fs-5">${vc.name} <span class="badge bg-secondary ms-1">1.5X</span></div>
+                            <div class="text-muted small">${vc.team} | ${vc.role}</div>
+                            <div class="text-info">${vc.expected_points} expected pts</div>
+                            <div class="text-muted small mt-1">${vc.reason}</div>
+                        </div>
+                    </div>` : '<p class="text-muted">No VC data</p>'}
+                </div>
+            </div>
+
+            <!-- Playing XI -->
+            <div class="col-12">
+                <div class="fp-card">
+                    <h5 class="fw-bold mb-3"><i class="fa fa-users me-2 text-warning"></i>Recommended XI</h5>
+                    <div class="row g-2">
+                        ${xi.map(p => `
+                        <div class="col-md-3 col-6">
+                            <div class="p-2 rounded text-center" style="background:#1a1a2e; border:1px solid ${roleColors[p.role]||'#444'}33;">
+                                <div class="fw-bold small">${p.name}</div>
+                                <div class="badge text-dark small mb-1" style="background:${roleColors[p.role]||'#666'}">${p.role.split(' ')[0]}</div>
+                                <div class="text-muted" style="font-size:0.7rem">${p.team}</div>
+                                <div class="text-success small fw-bold">${p.expected_points} pts</div>
+                                <div class="small text-muted">${p.is_differential ? '⚡ Differential' : ''}</div>
+                            </div>
+                        </div>`).join('')}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Differentials -->
+            ${diffs.length ? `
+            <div class="col-12">
+                <div class="fp-card" style="border-color: #ff8c00;">
+                    <h5 class="fw-bold mb-3 text-warning"><i class="fa fa-bolt me-2"></i>Differential Picks (Low Ownership, High Reward!)</h5>
+                    <div class="row g-3">
+                        ${diffs.map(p => `
+                        <div class="col-md-4">
+                            <div class="p-3 rounded" style="background:#2a1a00; border:1px solid #ff8c00;">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-bold">${p.name}</div>
+                                        <div class="text-muted small">${p.team} | ${p.role}</div>
+                                        <div class="text-warning small">${p.reason}</div>
+                                    </div>
+                                    <div class="text-center">
+                                        <div class="text-success fw-bold">${p.expected_points}</div>
+                                        <div class="text-muted" style="font-size:0.65rem">exp pts</div>
+                                        <div class="badge bg-warning text-dark" style="font-size:0.65rem">${p.selection_percentage}% owned</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>`).join('')}
+                    </div>
+                </div>
+            </div>` : ''}
+
+            <!-- AI Tip -->
+            <div class="col-12">
+                <div class="narrator-box p-3">
+                    <span class="text-warning fw-bold"><i class="fa fa-wand-magic-sparkles me-2"></i>AI TIP:</span>
+                    <span class="ms-2">${data.tip || 'Best of luck for your fantasy team!'}</span>
+                </div>
+            </div>
+        </div>
+    `;
+}
+</script>
+{% endblock %}

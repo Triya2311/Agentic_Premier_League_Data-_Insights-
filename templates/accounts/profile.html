@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Profile — FanPulse AI{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="fp-card text-center">
+                <div style="width:100px; height:100px; background: linear-gradient(135deg, #7c3aed, #db2777); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:3rem; margin:0 auto 1rem;">
+                    👤
+                </div>
+                <h4 class="fw-bold">{{ request.user.username }}</h4>
+                <p class="text-muted">{{ request.user.email }}</p>
+                <div class="badge bg-warning text-dark fs-6 mb-3">
+                    {{ profile.get_fan_mode_display }} Fan
+                </div>
+                {% if profile.favorite_team %}
+                <div class="mt-2">
+                    <small class="text-muted">Favorite Team</small>
+                    <div class="fw-bold">{{ profile.favorite_team.name }}</div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="fp-card mt-3">
+                <h6 class="fw-bold mb-3"><i class="fa fa-sliders me-2 text-warning"></i>Fan Mode</h6>
+                <div class="d-flex flex-column gap-2">
+                    <a href="#" onclick="switchMode('casual')" class="btn btn-sm {% if profile.fan_mode == 'casual' %}btn-warning{% else %}btn-outline-secondary{% endif %}">
+                        😊 Casual — Simple insights, Hinglish me
+                    </a>
+                    <a href="#" onclick="switchMode('expert')" class="btn btn-sm {% if profile.fan_mode == 'expert' %}btn-warning{% else %}btn-outline-secondary{% endif %}">
+                        📊 Expert — Deep analytics, advanced stats
+                    </a>
+                    <a href="#" onclick="switchMode('fantasy')" class="btn btn-sm {% if profile.fan_mode == 'fantasy' %}btn-warning{% else %}btn-outline-secondary{% endif %}">
+                        🏆 Fantasy — AI picks, points prediction
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="fp-card">
+                <h5 class="fw-bold mb-4"><i class="fa fa-user-pen me-2 text-info"></i>Quick Links</h5>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <a href="/match/live/" class="fp-card d-block text-center text-decoration-none h-100">
+                            <div class="text-warning mb-2" style="font-size:2rem;">📡</div>
+                            <div class="fw-bold">Live Match</div>
+                            <div class="text-muted small">Real-time dashboard</div>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="/fantasy/" class="fp-card d-block text-center text-decoration-none h-100">
+                            <div class="text-warning mb-2" style="font-size:2rem;">🏆</div>
+                            <div class="fw-bold">Fantasy Assistant</div>
+                            <div class="text-muted small">AI team suggestions</div>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="/players/" class="fp-card d-block text-center text-decoration-none h-100">
+                            <div class="text-info mb-2" style="font-size:2rem;">🏏</div>
+                            <div class="fw-bold">Players</div>
+                            <div class="text-muted small">Smart cards & stats</div>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="/insights/" class="fp-card d-block text-center text-decoration-none h-100">
+                            <div class="text-success mb-2" style="font-size:2rem;">🤖</div>
+                            <div class="fw-bold">AI Insights</div>
+                            <div class="text-muted small">Hinglish commentary</div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function switchMode(mode) {
+    const token = document.cookie.match(/csrftoken=([^;]+)/)?.[1];
+    await fetch('/api/user/fan-mode/', {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': token},
+        body: JSON.stringify({fan_mode: mode})
+    });
+    location.reload();
+}
+</script>
+{% endblock %}

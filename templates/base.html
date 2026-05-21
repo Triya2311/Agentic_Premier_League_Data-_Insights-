@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FanPulse AI{% endblock %} | Cricket Analytics</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="/static/css/fanpulse.css" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-dark text-light">
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark fp-navbar sticky-top">
+    <div class="container-fluid px-3">
+        <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/">
+            <span class="fp-logo-icon">⚡</span>
+            <span class="fp-logo-text">FanPulse <span class="text-warning">AI</span></span>
+        </a>
+
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarMain">
+            <ul class="navbar-nav mx-auto gap-1">
+                <li class="nav-item">
+                    <a class="nav-link px-3 {% if request.resolver_match.url_name == 'live_dashboard' %}active text-warning{% endif %}" href="/match/live/">
+                        <i class="fa fa-satellite-dish me-1"></i>Live Match
+                        <span class="live-dot"></span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link px-3 {% if 'players' in request.path %}active text-warning{% endif %}" href="/players/">
+                        <i class="fa fa-user-group me-1"></i>Players
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link px-3 {% if 'fantasy' in request.path %}active text-warning{% endif %}" href="/fantasy/">
+                        <i class="fa fa-star me-1"></i>Fantasy
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link px-3 {% if 'insights' in request.path %}active text-warning{% endif %}" href="/insights/">
+                        <i class="fa fa-brain me-1"></i>Insights
+                    </a>
+                </li>
+            </ul>
+
+            <div class="d-flex align-items-center gap-3">
+                <!-- Fan Mode Toggle -->
+                <div class="fp-mode-toggle d-none d-lg-flex">
+                    <button class="fp-mode-btn {% if request.session.fan_mode == 'casual' or not request.session.fan_mode %}active{% endif %}" onclick="setFanMode('casual')" title="Casual Mode">
+                        <i class="fa fa-face-smile"></i>
+                    </button>
+                    <button class="fp-mode-btn {% if request.session.fan_mode == 'expert' %}active{% endif %}" onclick="setFanMode('expert')" title="Expert Mode">
+                        <i class="fa fa-chart-bar"></i>
+                    </button>
+                    <button class="fp-mode-btn {% if request.session.fan_mode == 'fantasy' %}active{% endif %}" onclick="setFanMode('fantasy')" title="Fantasy Mode">
+                        <i class="fa fa-trophy"></i>
+                    </button>
+                </div>
+
+                {% if user.is_authenticated %}
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-warning dropdown-toggle" data-bs-toggle="dropdown">
+                        <i class="fa fa-user-circle me-1"></i>{{ user.username }}
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end bg-dark border-secondary">
+                        <li><a class="dropdown-item text-light" href="/accounts/profile/"><i class="fa fa-gear me-2"></i>Profile</a></li>
+                        <li><hr class="dropdown-divider border-secondary"></li>
+                        <li><a class="dropdown-item text-danger" href="/accounts/logout/"><i class="fa fa-sign-out me-2"></i>Logout</a></li>
+                    </ul>
+                </div>
+                {% else %}
+                <a href="/accounts/login/" class="btn btn-outline-warning btn-sm">
+                    <i class="fa fa-sign-in me-1"></i>Login
+                </a>
+                <a href="/accounts/register/" class="btn btn-warning btn-sm text-dark fw-bold">
+                    Join Free
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<main>
+    {% if messages %}
+    <div class="container-fluid px-3 pt-2">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<!-- Footer -->
+<footer class="fp-footer mt-5 py-4 border-top border-secondary">
+    <div class="container text-center">
+        <p class="mb-1 text-muted">
+            <span class="text-warning fw-bold">⚡ FanPulse AI</span> —
+            Complex cricket data ko simple fan-friendly insights me convert karna.
+        </p>
+        <p class="mb-0 text-muted small">
+            Built with <i class="fa fa-heart text-danger"></i> for cricket fans |
+            Powered by AI + Django | IPL 2025
+        </p>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="/static/js/api.js"></script>
+<script src="/static/js/fanpulse.js"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

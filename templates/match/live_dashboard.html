@@ -1,0 +1,372 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ match.team1.short_name }} vs {{ match.team2.short_name }} Live{% endblock %}
+
+{% block extra_css %}
+<style>
+.score-display { font-size: 2.8rem; font-weight: 800; letter-spacing: -1px; }
+.crr-rrr { font-size: 1.1rem; }
+.fp-card { background: #1a1a2e; border: 1px solid #2d2d4e; border-radius: 12px; padding: 1.2rem; }
+.chart-container { position: relative; height: 180px; }
+.narrator-box { background: linear-gradient(135deg, #1a1a3e, #2d1a4e); border: 1px solid #5a3a8e; border-radius: 12px; }
+.ball-dot { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; }
+.ball-0 { background: #2d2d4e; }
+.ball-w { background: #cc0000; }
+.ball-4 { background: #0066cc; }
+.ball-6 { background: #00aa44; }
+.ball-wide { background: #886600; }
+.ball-other { background: #444466; }
+.turning-point-item { border-left: 3px solid; padding-left: 1rem; margin-bottom: 0.8rem; }
+.tp-positive { border-color: #00aa44; }
+.tp-negative { border-color: #cc0000; }
+.progress-thin { height: 6px; border-radius: 3px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<input type="hidden" id="match-id" value="{{ match.id }}">
+
+<!-- Match Header -->
+<div class="fp-match-header py-3 px-3 border-bottom border-secondary">
+    <div class="container-fluid">
+        <div class="row align-items-center text-center">
+            <div class="col-4 col-md-3">
+                <div class="d-flex align-items-center justify-content-center gap-2">
+                    <div class="team-logo-circle" style="background:{{ match.team1.primary_color }}20; border: 2px solid {{ match.team1.primary_color }};">
+                        <span class="fw-bold" style="color:{{ match.team1.primary_color }}">{{ match.team1.short_name }}</span>
+                    </div>
+                </div>
+                <div id="team1-score" class="score-display mt-1" style="color:{{ match.team1.primary_color }}">—</div>
+                <div class="text-muted small">{{ match.team1.name }}</div>
+            </div>
+
+            <div class="col-4 col-md-6">
+                <div class="mb-1">
+                    <span class="badge bg-danger px-3 py-1 rounded-pill">
+                        <span class="live-dot me-1"></span>LIVE
+                    </span>
+                </div>
+                <div class="text-muted small">IPL 2025 — Match #{{ match.match_number }}</div>
+                <div class="text-warning small fw-bold">{{ match.venue }}</div>
+                <div class="row mt-2 g-1 justify-content-center">
+                    <div class="col-auto text-center">
+                        <div class="text-muted" style="font-size:0.7rem;">CRR</div>
+                        <div class="fw-bold text-success" id="crr-display">—</div>
+                    </div>
+                    <div class="col-auto px-2 text-muted">|</div>
+                    <div class="col-auto text-center">
+                        <div class="text-muted" style="font-size:0.7rem;">RRR</div>
+                        <div class="fw-bold text-warning" id="rrr-display">—</div>
+                    </div>
+                    <div class="col-auto px-2 text-muted">|</div>
+                    <div class="col-auto text-center">
+                        <div class="text-muted" style="font-size:0.7rem;">Overs</div>
+                        <div class="fw-bold" id="overs-display">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-4 col-md-3">
+                <div class="d-flex align-items-center justify-content-center gap-2">
+                    <div class="team-logo-circle" style="background:{{ match.team2.primary_color }}20; border: 2px solid {{ match.team2.primary_color }};">
+                        <span class="fw-bold" style="color:{{ match.team2.primary_color }}">{{ match.team2.short_name }}</span>
+                    </div>
+                </div>
+                <div id="team2-score" class="score-display mt-1" style="color:{{ match.team2.primary_color }}">—</div>
+                <div class="text-muted small">{{ match.team2.name }}</div>
+            </div>
+        </div>
+
+        <!-- Last Over Balls -->
+        <div class="text-center mt-2" id="last-over-container">
+            <div class="text-muted small mb-1">Last Over</div>
+            <div id="last-over-balls" class="d-flex gap-1 justify-content-center"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Dashboard -->
+<div class="container-fluid py-3 px-3">
+    <div class="row g-3">
+
+        <!-- Win Probability -->
+        <div class="col-md-4">
+            <div class="fp-card h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="text-warning fw-bold mb-0"><i class="fa fa-bullseye me-2"></i>WIN PROBABILITY</h6>
+                    <span class="text-muted small">Powered by AI</span>
+                </div>
+                <div class="row text-center mb-3">
+                    <div class="col-5">
+                        <div class="text-warning fw-bold" id="team1-name-prob">{{ match.team1.short_name }}</div>
+                        <div class="display-5 fw-bold text-warning" id="team1-prob">—</div>
+                    </div>
+                    <div class="col-2 d-flex align-items-center justify-content-center">
+                        <div class="chart-container" style="height:120px; width:120px;">
+                            <canvas id="winProbDonut"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-5">
+                        <div class="fw-bold" id="team2-name-prob" style="color:{{ match.team2.primary_color }}">{{ match.team2.short_name }}</div>
+                        <div class="display-5 fw-bold" id="team2-prob" style="color:{{ match.team2.primary_color }}">—</div>
+                    </div>
+                </div>
+                <div class="chart-container" style="height:100px;">
+                    <canvas id="winProbHistory"></canvas>
+                </div>
+                <p class="text-muted small text-center mt-2 mb-0" id="win-key-factor">Calculating...</p>
+            </div>
+        </div>
+
+        <!-- Momentum Meter -->
+        <div class="col-md-4">
+            <div class="fp-card h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="text-info fw-bold mb-0"><i class="fa fa-bolt me-2"></i>MOMENTUM METER</h6>
+                    <span class="text-muted small">Last 3 Overs</span>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small class="text-warning">{{ match.team1.short_name }}</small>
+                            <small class="text-warning" id="momentum-t1-score">—</small>
+                        </div>
+                        <div class="progress progress-thin">
+                            <div class="progress-bar bg-warning" id="momentum-t1-bar" style="width:50%"></div>
+                        </div>
+                        <small class="text-muted" id="momentum-t1-label">—</small>
+                    </div>
+                    <div class="col-6">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small style="color:{{ match.team2.primary_color }}">{{ match.team2.short_name }}</small>
+                            <small id="momentum-t2-score" style="color:{{ match.team2.primary_color }}">—</small>
+                        </div>
+                        <div class="progress progress-thin">
+                            <div class="progress-bar" id="momentum-t2-bar" style="width:50%; background:{{ match.team2.primary_color }}"></div>
+                        </div>
+                        <small class="text-muted" id="momentum-t2-label">—</small>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="momentumChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pressure Index -->
+        <div class="col-md-4">
+            <div class="fp-card h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="text-danger fw-bold mb-0"><i class="fa fa-fire me-2"></i>PRESSURE INDEX</h6>
+                    <span class="text-muted small">Real-time</span>
+                </div>
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small text-muted">Batting Pressure</span>
+                        <span class="small fw-bold" id="bat-pressure-label">—</span>
+                    </div>
+                    <div class="progress" style="height: 18px; border-radius: 9px;">
+                        <div class="progress-bar" id="bat-pressure-bar" style="width:0%; background: #FF4444; border-radius: 9px; transition: width 1s;">
+                            <span id="bat-pressure-val" class="small fw-bold">0/100</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small text-muted">Bowling Pressure</span>
+                        <span class="small fw-bold" id="bowl-pressure-label">—</span>
+                    </div>
+                    <div class="progress" style="height: 18px; border-radius: 9px;">
+                        <div class="progress-bar" id="bowl-pressure-bar" style="width:0%; background: #44BB44; border-radius: 9px; transition: width 1s;">
+                            <span id="bowl-pressure-val" class="small fw-bold">0/100</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center mt-3">
+                    <canvas id="pressureGauge" height="140"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Narrator -->
+    <div class="row g-3 mt-1">
+        <div class="col-12">
+            <div class="narrator-box p-3 d-flex align-items-start gap-3">
+                <div class="narrator-avatar flex-shrink-0">
+                    <div style="width:48px; height:48px; background: linear-gradient(135deg, #7c3aed, #db2777); border-radius: 50%; display:flex; align-items:center; justify-content:center; font-size:1.4rem;">
+                        🤖
+                    </div>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-warning fw-bold small"><i class="fa fa-wand-magic-sparkles me-1"></i>AI MATCH NARRATOR</span>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small" id="narrator-time">Just now</span>
+                            <div class="spinner-border spinner-border-sm text-warning" id="narrator-spinner" role="status" style="display:none!important;"></div>
+                        </div>
+                    </div>
+                    <p class="mb-0 fs-6" id="narrator-text" style="line-height: 1.6;">
+                        <em class="text-muted">Loading match commentary...</em>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Over Summary + Player Spotlight -->
+    <div class="row g-3 mt-1">
+        <div class="col-md-7">
+            <div class="fp-card h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0"><i class="fa fa-list-ol me-2 text-info"></i>OVER BY OVER</h6>
+                    <span class="text-muted small">Last 5 Overs</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover table-sm align-middle mb-0">
+                        <thead>
+                            <tr class="text-muted small">
+                                <th>Over</th>
+                                <th class="text-center">Runs</th>
+                                <th class="text-center">Wkts</th>
+                                <th class="text-center">Extras</th>
+                                <th>Summary</th>
+                            </tr>
+                        </thead>
+                        <tbody id="over-summary-body">
+                            <tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="fp-card h-100" id="player-spotlight">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0"><i class="fa fa-star me-2 text-warning"></i>PLAYER SPOTLIGHT</h6>
+                    <span class="badge bg-success" id="spotlight-form-badge">In Form</span>
+                </div>
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div style="width:64px; height:64px; background:#2d2d4e; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:2rem;">
+                        🏏
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0" id="spotlight-name">—</h5>
+                        <div class="text-muted small" id="spotlight-role">—</div>
+                    </div>
+                </div>
+                <div class="row g-2 text-center mb-3">
+                    <div class="col-4">
+                        <div class="text-muted small">Runs</div>
+                        <div class="fw-bold fs-4 text-warning" id="spotlight-runs">—</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted small">SR</div>
+                        <div class="fw-bold fs-4" id="spotlight-sr">—</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted small">Impact</div>
+                        <div class="fw-bold fs-4 text-success" id="spotlight-impact">—</div>
+                    </div>
+                </div>
+                <div class="progress" style="height:8px; border-radius:4px;">
+                    <div class="progress-bar bg-warning" id="spotlight-impact-bar" style="width:0%"></div>
+                </div>
+                <p class="text-muted small mt-2 mb-0" id="spotlight-insight">—</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Battles + Turning Points -->
+    <div class="row g-3 mt-1">
+        <div class="col-md-6">
+            <div class="fp-card h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0"><i class="fa fa-swords me-2 text-danger"></i>KEY BATTLES</h6>
+                    <a href="#" class="text-warning small text-decoration-none">View All</a>
+                </div>
+                <div id="key-battles-container">
+                    <div class="text-center text-muted py-3">Loading matchups...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="fp-card h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0"><i class="fa fa-bolt me-2 text-warning"></i>TURNING POINTS</h6>
+                    <a href="#" class="text-warning small text-decoration-none">View All</a>
+                </div>
+                <div id="turning-points-container">
+                    <div class="text-center text-muted py-3">Loading...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Stats Bar -->
+    <div class="row g-3 mt-1">
+        <div class="col-12">
+            <div class="fp-card">
+                <div class="row text-center g-2">
+                    <div class="col-6 col-md-2">
+                        <div class="text-muted small">Partnership</div>
+                        <div class="fw-bold" id="partnership-runs">— (—)</div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="text-muted small">Run Rate</div>
+                        <div class="fw-bold text-success" id="bottom-crr">—</div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="text-muted small">Boundaries</div>
+                        <div class="fw-bold" id="boundaries">—</div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="text-muted small">Extras</div>
+                        <div class="fw-bold text-warning" id="extras">—</div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="text-muted small">Most Impactful</div>
+                        <div class="fw-bold text-success" id="most-impactful">—</div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="text-muted small">Overs Left</div>
+                        <div class="fw-bold text-info" id="overs-left">—</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Player Smart Card Modal -->
+<div class="modal fade" id="smartCardModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title text-warning"><i class="fa fa-id-card me-2"></i>Player Smart Card</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="smart-card-modal-body">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-warning" role="status"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/dashboard.js"></script>
+<script src="/static/js/charts.js"></script>
+<script>
+const MATCH_ID = {{ match.id }};
+const TEAM1 = "{{ match.team1.short_name }}";
+const TEAM2 = "{{ match.team2.short_name }}";
+const TEAM1_COLOR = "{{ match.team1.primary_color }}";
+const TEAM2_COLOR = "{{ match.team2.primary_color }}";
+document.addEventListener('DOMContentLoaded', () => { initDashboard(MATCH_ID); });
+</script>
+{% endblock %}

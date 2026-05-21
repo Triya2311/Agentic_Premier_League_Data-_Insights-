@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}{{ player.name }} — FanPulse AI{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/players/" class="text-warning">Players</a></li>
+            <li class="breadcrumb-item active text-muted">{{ player.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="fp-card text-center">
+                <div style="width:120px; height:120px; background: {{ player.team.primary_color }}20; border:3px solid {{ player.team.primary_color }}; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:3.5rem; margin:0 auto 1rem;">
+                    {% if player.role == 'BOWL' %}🎳{% elif player.role == 'WK' %}🧤{% else %}🏏{% endif %}
+                </div>
+                <h3 class="fw-bold">{{ player.name }}</h3>
+                <div class="badge text-dark mb-2" style="background:{{ player.team.primary_color }}; font-size:1rem;">{{ player.team.short_name }}</div>
+                <div class="text-muted mb-3">{{ player.get_role_display }} | #{{ player.jersey_number }}</div>
+
+                {% if form %}
+                <div class="badge fs-6 {% if form.form_rating == 'hot' %}bg-success{% elif form.form_rating == 'cold' %}bg-danger{% else %}bg-secondary{% endif %} mb-3">
+                    {% if form.form_rating == 'hot' %}🔥 In Form{% elif form.form_rating == 'cold' %}❄️ Out of Form{% else %}😐 Average{% endif %}
+                </div>
+                <div>
+                    <div class="text-muted small mb-2">Last 5 Scores</div>
+                    <div class="d-flex justify-content-center gap-1">
+                        {% for score in form.last_5_scores %}
+                        <div class="px-2 py-1 rounded fw-bold {% if score >= 50 %}text-success{% elif score >= 25 %}text-warning{% else %}text-danger{% endif %}" style="background:#1a1a2e;">
+                            {{ score }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            {% if career %}
+            <div class="fp-card mb-3">
+                <h5 class="fw-bold mb-3 text-info"><i class="fa fa-chart-bar me-2"></i>IPL Career Stats</h5>
+                <div class="row g-3 text-center">
+                    <div class="col-3">
+                        <div class="text-muted small">Matches</div>
+                        <div class="fw-bold fs-4">{{ career.ipl_matches }}</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-muted small">Runs</div>
+                        <div class="fw-bold fs-4 text-warning">{{ career.ipl_runs }}</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-muted small">Average</div>
+                        <div class="fw-bold fs-4">{{ career.ipl_average }}</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-muted small">Strike Rate</div>
+                        <div class="fw-bold fs-4 text-success">{{ career.ipl_strike_rate }}</div>
+                    </div>
+                    {% if career.ipl_wickets %}
+                    <div class="col-3">
+                        <div class="text-muted small">Wickets</div>
+                        <div class="fw-bold fs-4 text-danger">{{ career.ipl_wickets }}</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-muted small">Economy</div>
+                        <div class="fw-bold fs-4">{{ career.ipl_economy }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="fp-card mb-3">
+                <h5 class="fw-bold mb-3 text-warning"><i class="fa fa-clock me-2"></i>Phase-wise Stats</h5>
+                <div class="row g-2">
+                    <div class="col-4 text-center">
+                        <div class="text-muted small">Powerplay SR</div>
+                        <div class="fw-bold text-info">{{ career.powerplay_sr }}</div>
+                    </div>
+                    <div class="col-4 text-center">
+                        <div class="text-muted small">Middle Overs SR</div>
+                        <div class="fw-bold">{{ career.middle_overs_sr }}</div>
+                    </div>
+                    <div class="col-4 text-center">
+                        <div class="text-muted small">Death Overs SR</div>
+                        <div class="fw-bold text-danger">{{ career.death_overs_sr }}</div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="fp-card">
+                <h5 class="fw-bold mb-3"><i class="fa fa-circle-info me-2 text-secondary"></i>Player Info</h5>
+                <div class="row g-2">
+                    <div class="col-6"><span class="text-muted">Nationality:</span> {{ player.nationality }}</div>
+                    <div class="col-6"><span class="text-muted">Batting:</span> {{ player.get_batting_style_display }}</div>
+                    {% if player.bowling_style != 'NONE' %}
+                    <div class="col-6"><span class="text-muted">Bowling:</span> {{ player.get_bowling_style_display }}</div>
+                    {% endif %}
+                    <div class="col-6"><span class="text-muted">Overseas:</span> {{ player.is_overseas|yesno:"Yes,No" }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
